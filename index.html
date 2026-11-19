@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulmonology Healthcare Analytics Dashboard</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    
+    <!-- ========================================
+         LOGIN PAGE
+         ======================================== -->
+    <div id="loginPage" class="login-container">
+        <div class="login-box">
+            <h1 class="login-title">🏥 Pulmonology Dashboard</h1>
+            <p style="text-align: center; color: #6b7280; margin-bottom: 2rem;">
+                Sign in to access your analytics
+            </p>
+            
+            <div id="loginError" class="error"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="username" class="form-input" 
+                           placeholder="Enter username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="password" class="form-input" 
+                           placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="btn">Sign In</button>
+            </form>
+            
+            <p style="text-align: center; color: #6b7280; margin-top: 1rem; font-size: 0.875rem;">
+                Demo: username: <strong>demo</strong>, password: <strong>demo123</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- ========================================
+         UPLOAD PAGE
+         ======================================== -->
+    <div id="uploadPage" class="upload-page">
+        <div class="upload-box">
+            <h1 style="font-size: 1.75rem; font-weight: 700; margin-bottom: 1rem;">
+                📁 Upload Your Data Files
+            </h1>
+            <p style="color: #6b7280; margin-bottom: 2rem;">
+                Upload CSV files for medications, patients, and conditions
+            </p>
+
+            <div class="upload-section">
+                <h3>1. Medications CSV</h3>
+                <input type="file" id="medicationsFile" accept=".csv" class="file-input">
+                <div id="medicationsStatus" class="upload-status"></div>
+            </div>
+
+            <div class="upload-section">
+                <h3>2. Patients CSV</h3>
+                <input type="file" id="patientsFile" accept=".csv" class="file-input">
+                <div id="patientsStatus" class="upload-status"></div>
+            </div>
+
+            <div class="upload-section">
+                <h3>3. Conditions CSV</h3>
+                <input type="file" id="conditionsFile" accept=".csv" class="file-input">
+                <div id="conditionsStatus" class="upload-status"></div>
+            </div>
+
+            <button id="continueToDashboard" class="btn" style="margin-top: 2rem;" disabled>
+                Continue to Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================
+         LOADING OVERLAY
+         ======================================== -->
+    <div id="loading" class="loading">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h2 id="loadingText">Loading...</h2>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================
+         MAIN DASHBOARD
+         ======================================== -->
+    <div id="dashboard" class="dashboard">
+        
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="top-bar-header">
+                <div class="logo">🏥 Pulmonology Analytics</div>
+                <div>
+                    <span id="userInfo" style="margin-right: 1rem; color: #6b7280;"></span>
+                    <button id="logoutBtn" class="logout-btn">Logout</button>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters">
+                <select id="conditionFilter" class="filter-select">
+                    <option value="all">All Conditions</option>
+                    <option value="Asthma">Asthma</option>
+                    <option value="COPD">COPD</option>
+                    <option value="Pneumonia">Pneumonia</option>
+                </select>
+
+                <select id="riskFilter" class="filter-select">
+                    <option value="all">All Risk Levels</option>
+                    <option value="High">High Risk</option>
+                    <option value="Medium">Medium Risk</option>
+                    <option value="Low">Low Risk</option>
+                </select>
+
+                <select id="dateFilter" class="filter-select">
+                    <option value="all">All Time</option>
+                    <option value="30days">Last 30 Days</option>
+                    <option value="90days">Last 90 Days</option>
+                    <option value="1year">Last Year</option>
+                </select>
+
+                <button onclick="dashboard.applyFilters()" class="btn" style="padding: 0.5rem 1rem;">
+                    Apply Filters
+                </button>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="showScreen('overview')">Overview</button>
+                <button class="nav-tab" onclick="showScreen('readmission')">Readmission Risk</button>
+                <button class="nav-tab" onclick="showScreen('forecast')">Drug Forecast</button>
+                <button class="nav-tab" onclick="showScreen('effectiveness')">Effectiveness</button>
+            </div>
+        </div>
+
+        <!-- ========================================
+             OVERVIEW SCREEN
+             ======================================== -->
+        <div class="page-content active" id="overview">
+            <div class="container">
+                <!-- KPI Cards -->
+                <div class="kpi-strip" id="overviewKPIs">
+                    <!-- Populated by JavaScript -->
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Patient Risk Distribution</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartRiskDistribution"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Medication Adherence Trends</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartAdherenceTrends"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Top Conditions</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartTopConditions"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Top Medications</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartTopMedications"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================
+             READMISSION RISK SCREEN
+             ======================================== -->
+        <div class="page-content" id="readmission">
+            <div class="container">
+                <h1>30-Day Readmission Risk Analysis</h1>
+                
+                <div class="kpi-strip" id="readmissionKPIs">
+                    <!-- Populated by JavaScript -->
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container full-width">
+                        <div class="chart-title">Risk by Condition</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartRiskByCondition"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Risk Factors</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartRiskFactors"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">High-Risk Patients</div>
+                        <div class="data-table-container">
+                            <table class="data-table" id="riskTable">
+                                <thead>
+                                    <tr>
+                                        <th>Patient ID</th>
+                                        <th>Risk Level</th>
+                                        <th>Missed Refills</th>
+                                        <th>Days at Risk</th>
+                                        <th>Condition</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================
+             DRUG FORECAST SCREEN
+             ======================================== -->
+        <div class="page-content" id="forecast">
+            <div class="container">
+                <h1>Drug Demand Forecast</h1>
+                
+                <div class="charts-grid">
+                    <div class="chart-container full-width">
+                        <div class="chart-title">Predicted Demand vs Actual</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartDemandForecast"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Forecast Accuracy</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartForecastAccuracy"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Top Growing Medications</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartGrowingMeds"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================
+             EFFECTIVENESS SCREEN
+             ======================================== -->
+        <div class="page-content" id="effectiveness">
+            <div class="container">
+                <h1>Medication Effectiveness Analysis</h1>
+                
+                <div class="charts-grid">
+                    <div class="chart-container full-width">
+                        <div class="chart-title">Effectiveness by Medication</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartEffectiveness"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Adherence vs Outcomes</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartAdherenceOutcomes"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Patient Satisfaction</div>
+                        <div class="chart-wrapper">
+                            <canvas id="chartSatisfaction"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================
+         AI CHAT BOX
+         ======================================== -->
+    <div id="aiChatBox" class="ai-chat-box">
+        <div class="ai-chat-header">
+            <h3>🤖 AI Assistant</h3>
+            <button onclick="toggleAIChat()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">×</button>
+        </div>
+        <div class="ai-chat-messages" id="chatMessages">
+            <div class="ai-message">
+                Hi! I can answer questions about your dashboard data.
+            </div>
+        </div>
+        <div class="ai-chat-input">
+            <input type="text" id="chatInput" placeholder="Ask a question..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    <button class="ai-chat-toggle" onclick="toggleAIChat()">🤖</button>
+
+    <!-- Scripts -->
+    <script src="js/app.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/ai-chat.js"></script>
+    
+</body>
+</html>

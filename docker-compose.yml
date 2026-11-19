@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pulmonology-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET:-change-this-secret-key}
+      - ALLOWED_ORIGINS=http://localhost:8080,http://localhost
+    volumes:
+      - ./backend/uploads:/app/uploads
+    networks:
+      - pulmonology-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pulmonology-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - pulmonology-network
+
+  # Optional: PostgreSQL Database (for production)
+  # Uncomment if you want to use a database
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: pulmonology-db
+  #   restart: unless-stopped
+  #   environment:
+  #     - POSTGRES_USER=pulmonology
+  #     - POSTGRES_PASSWORD=${DB_PASSWORD:-changeme}
+  #     - POSTGRES_DB=pulmonology_dashboard
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+  #   networks:
+  #     - pulmonology-network
+
+  # Optional: Redis Cache (for session management)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: pulmonology-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   networks:
+  #     - pulmonology-network
+
+networks:
+  pulmonology-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
